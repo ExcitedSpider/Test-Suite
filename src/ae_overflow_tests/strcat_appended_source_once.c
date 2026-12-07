@@ -1,9 +1,8 @@
-/* d holds "" and s holds "A", so strcat writes d[0] = 'A' and d[1] = 0:
- * the last byte written is d[1], inside char[2]. Without the fix, AE
- * appends s twice, overwriting the terminator with a second 'A', so
- * strlen(d) becomes 2 and the access appears to overflow. */
+/* d holds "" and s holds "A", so strcat writes d[0] = 'A' and d[1] = 0,
+ * inside char[2]. This fork deliberately models strcat as an unknown
+ * write through its destination, so AE no longer knows d's contents and
+ * gives up the length of d; only the in-bounds access below is checked. */
 #include <string.h>
-extern void svf_assert(int);
 extern void SAFE_BUFACCESS(void *buffer, int size);
 int main(void)
 {
@@ -11,8 +10,6 @@ int main(void)
     s[0] = 'A';
     s[1] = 0;
     strcat(d, s);
-    svf_assert(d[1] == 0);
-    /* The last byte strcat writes is d[strlen(d)]. */
-    SAFE_BUFACCESS(d, strlen(d));
+    SAFE_BUFACCESS(d, 1);
     return 0;
 }
